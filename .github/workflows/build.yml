@@ -5,7 +5,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o KovaiGo-Android.zip
+      - name: Unzip any zip file
+        run: |
+          shopt -s nullglob
+          ls -la
+          for f in *.zip; do unzip -o "$f"; done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -13,9 +17,45 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug
-        working-directory: KovaiGo
+      - name: Find project and build
+        run: |
+          file=$(find . -name 'settings.gradle*' | head -n 1)
+          if [ -z "$file" ]; then
+            echo "::error::No Android project found. Upload the project zip."
+            exit 1
+          fi
+          gradle -p "$(dirname "$file")" assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: KovaiGo-apk
-          path: KovaiGo/app/build/outputs/apk/debug/app-debug.apk
+          path: '**/build/outputs/apk/debug/*.apk'name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip any zip file
+        run: |
+          shopt -s nullglob
+          ls -la
+          for f in *.zip; do unzip -o "$f"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Find project and build
+        run: |
+          file=$(find . -name 'settings.gradle*' | head -n 1)
+          if [ -z "$file" ]; then
+            echo "::error::No Android project found. Upload the project zip."
+            exit 1
+          fi
+          gradle -p "$(dirname "$file")" assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KovaiGo-apk
+          path: '**/build/outputs/apk/debug/*.apk'
